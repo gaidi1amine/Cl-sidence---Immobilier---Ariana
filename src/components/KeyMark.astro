@@ -1,0 +1,10 @@
+---
+// Authored key mark, drawn after the gold key in his shop sign (bow ring + bit).
+interface Props { size?: number; class?: string }
+const { size = 28, class: cls } = Astro.props;
+---
+<svg class={cls} width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+  <rect width="32" height="32" rx="8" fill="var(--color-cle)" />
+  <circle cx="12" cy="13" r="5.2" fill="none" stroke="var(--color-ink)" stroke-width="2.6" />
+  <path d="M15.6 16.6 24 25M20.6 21.6l2.6-2.6M23 24l2.4-2.4" fill="none" stroke="var(--color-ink)" stroke-width="2.6" stroke-linecap="round" />
+</svg>

@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+@theme static {
+  --color-ink: #111a22;
+  --color-paper: #f6f5f1;
+  --color-sheet: #ffffff;
+  --color-accent: #f4c21b;
+  --color-cle: #f4c21b;
+  --color-muted: #5b636b;
+  --color-line: #dedbd3;
+  --color-wa: #17733e;
+
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, sans-serif;
+  --font-body: "Bricolage Grotesque Variable", ui-sans-serif, sans-serif;
+  --font-arabic: system-ui, sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-variation-settings: "opsz" 14;
+    line-height: 1.55;
+  }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--color-cle); color: var(--color-ink); }
+  :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 3px; border-radius: 6px; }
+  .on-dark :focus-visible { outline-color: var(--color-cle); }
+  a { text-underline-offset: 0.2em; }
+  img, video { max-width: 100%; height: auto; }
+  .tabular { font-variant-numeric: tabular-nums; }
+}
+
+@layer components {
+  .display {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-variation-settings: "opsz" 96, "wdth" 82;
+    letter-spacing: -0.01em;
+    line-height: 0.95;
+  }
+  .wrap { width: min(78rem, 100% - 2.5rem); margin-inline: auto; }
+  @media (min-width: 48rem) { .wrap { width: min(78rem, 100% - 5rem); } }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem;
+    min-height: 3rem; padding: 0 1.4rem; border-radius: 999px;
+    font-weight: 650; text-decoration: none; transition: transform 0.15s var(--ease-out-expo), background 0.2s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-wa { background: var(--color-wa); color: #fff; }
+  .btn-wa:hover { background: #115c31; }
+  .btn-ink { background: var(--color-ink); color: var(--color-paper); }
+  .btn-ink:hover { background: #24313c; }
+  .btn-line { border: 1.5px solid currentColor; }
+  .btn-line:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+
+  /* Key tag: the yellow price label, notched on the start side like a key tag. */
+  .keytag {
+    --notch: 0.55rem;
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: var(--color-cle); color: var(--color-ink);
+    padding: 0.35rem 0.85rem 0.35rem 1.35rem;
+    font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.1;
+    border-radius: 0 0.5rem 0.5rem 0;
+    clip-path: polygon(var(--notch) 0, 100% 0, 100% 100%, var(--notch) 100%, 0 50%);
+    position: relative;
+  }
+  .keytag::before {
+    content: ""; position: absolute; inset-inline-start: 0.62rem; top: 50%;
+    width: 0.32rem; height: 0.32rem; margin-top: -0.16rem; border-radius: 50%;
+    background: var(--color-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,205 @@
+---
+import Base from "../layouts/Base.astro";
+import Header from "../components/Header.astro";
+import Frame from "../components/Frame.astro";
+import Footer from "../components/Footer.astro";
+import StickyBar from "../components/StickyBar.astro";
+import { site, waLink } from "../lib/site";
+import { biens, zones, parZone } from "../lib/biens";
+import { Image } from "astro:assets";
+
+const nVente = biens.filter((b) => b.offres.includes("vente")).length;
+const nLoc = biens.filter((b) => b.offres.includes("location")).length;
+---
+
+<Base
+  title="Clésidence · Biens à vendre et à louer, La Soukra"
+  description="Tous les biens de Clésidence au même endroit : appartements, duplex et étages de villa à vendre ou à louer à La Soukra, au Lac et à Tunis. Prix, photos et WhatsApp."
+>
+  <Header />
+  <main id="main">
+    <section class="hero wrap">
+      <h1 class="display">Tous mes biens,<br /><span class="hl">au même endroit.</span></h1>
+      <div class="side">
+      <p class="lede">
+        Vente et location à La Soukra, au Lac et à Tunis. Chaque bien vu dans mes réels a ici sa page,
+        avec photos, prix et un bouton pour m’écrire.
+      </p>
+      <p class="where"><span class="addr">{site.address}, {site.city}<br /></span><a href={site.mapsUrl} target="_blank" rel="noopener"><span class="tabular">{site.google.rating}</span>/5 sur Google · {site.google.reviews} avis</a></p>
+      </div>
+    </section>
+
+    <section class="vitrine" aria-labelledby="v-title">
+      <div class="wrap v-head">
+        <h2 id="v-title" class="sr-only">Derniers biens</h2>
+        <div class="filters" role="group" aria-label="Filtrer les biens">
+          <button type="button" class="f" data-f="tout" aria-pressed="true">Tout <span>{biens.length}</span></button>
+          <button type="button" class="f" data-f="vente" aria-pressed="false">À vendre <span>{nVente}</span></button>
+          <button type="button" class="f" data-f="location" aria-pressed="false">À louer <span>{nLoc}</span></button>
+        </div>
+        <a class="all" href="/biens/">Tous les biens <span aria-hidden="true">→</span></a>
+      </div>
+      <ul class="strip" id="strip">
+        {biens.map((b, i) => <Frame bien={b} eager={i < 2} />)}
+      </ul>
+    </section>
+
+    <section class="how wrap" aria-labelledby="how-title">
+      <h2 id="how-title" class="display h2">Un bien publié n’est plus perdu dans le fil.</h2>
+      <ol class="steps">
+        <li><b>Chaque bien a sa page</b><span>Photos, prix, surface, quartier, et la vidéo quand il y en a une.</span></li>
+        <li><b>Le lien suit le réel</b><span>Sous chaque vidéo, un lien mène directement à la fiche du bien.</span></li>
+        <li><b>Vous écrivez avec la référence</b><span>Le message WhatsApp part avec la réf. du bien : pas besoin d’expliquer lequel.</span></li>
+      </ol>
+    </section>
+
+    <section class="zones wrap" aria-labelledby="z-title">
+      <div>
+        <h2 id="z-title" class="display h2">Par quartier</h2>
+        <p class="zlede">La Soukra, le Lac et Montfleury : choisissez un quartier pour voir ses biens, à vendre et à louer.</p>
+      </div>
+      <ul class="zlist">
+        {zones.map((z) => {
+          const list = parZone(z);
+          const cover = list[0];
+          return (
+            <li>
+              <a href={`/biens/?zone=${encodeURIComponent(z)}`}>
+                <Image src={cover.photos[0].src} alt="" widths={[240, 400]} sizes="(min-width: 64rem) 12rem, 30vw" class="zimg" />
+                <span class="zname">{z}</span>
+                <span class="zcount tabular">{list.length} {list.length > 1 ? "biens" : "bien"}</span>
+                <span class="zgo" aria-hidden="true">→</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+
+    <section class="agence wrap" aria-labelledby="ag-title">
+      <div class="ag-text">
+        <h2 id="ag-title" class="display h2">L’agence, rue Fattouma Bourguiba.</h2>
+        <p>Clésidence accompagne la vente et la location d’appartements, de duplex et d’étages de villa à La Soukra et dans le Grand Tunis. Les biens sont présentés en photos et en vidéo sur la page Facebook de l’agence, puis gardés ici avec leur propre page.</p>
+        <p class="sl">« {site.slogan} »</p>
+      </div>
+      <dl class="ag-facts">
+        <div><dt>Avis Google</dt><dd><span class="tabular">{site.google.rating}</span><small>/5 · {site.google.reviews} avis</small></dd></div>
+        <div><dt>Abonnés Facebook</dt><dd class="tabular">28 000</dd></div>
+        <div><dt>Adresse</dt><dd class="addr2"><a href={site.mapsUrl} target="_blank" rel="noopener">{site.address}, {site.city}</a></dd></div>
+      </dl>
+    </section>
+
+    <section class="confier on-dark" aria-labelledby="c-title">
+      <div class="wrap c-in">
+        <div>
+          <h2 id="c-title" class="display h2">Vous vendez ou louez un bien ?</h2>
+          <p>Confiez-le-moi : il passera dans mes réels, suivis par 28 000 abonnés sur Facebook, puis restera ici avec sa propre page.</p>
+        </div>
+        <a class="btn btn-cle" href="/confier/">Confier mon bien</a>
+      </div>
+    </section>
+  </main>
+  <Footer />
+  <StickyBar />
+</Base>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>(".filters .f");
+  const frames = document.querySelectorAll<HTMLLIElement>("#strip .frame");
+  const apply = (f: string) => {
+    frames.forEach((el) => { el.hidden = f !== "tout" && !(el.dataset.offres ?? "").split(" ").includes(f); });
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === f)));
+    document.getElementById("strip")?.scrollTo({ left: 0 });
+  };
+  buttons.forEach((b) => b.addEventListener("click", () => {
+    const f = b.dataset.f ?? "tout";
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if ("startViewTransition" in document && !reduce) (document as any).startViewTransition(() => apply(f));
+    else apply(f);
+  }));
+</script>
+
+<style>
+  .hero { padding-block: clamp(2.5rem, 7vw, 5.5rem) clamp(1.75rem, 4vw, 2.75rem); }
+  h1 { font-size: clamp(2.6rem, 9.5vw, 5.4rem); max-width: 14ch; }
+  .hl { position: relative; white-space: nowrap; }
+  .hl::after { content: ""; position: absolute; z-index: -1; inset-inline: -0.05em; bottom: 0.06em; height: 0.28em; background: var(--color-cle); }
+  .where { margin-top: 1rem; font-size: 0.875rem; color: var(--color-muted); }
+  .where a { color: var(--color-ink); font-weight: 600; }
+  @media (max-width: 40rem) { .addr { display: none; } .hero { padding-bottom: 1.25rem; } }
+  @media (min-width: 64rem) {
+    .hero { display: grid; grid-template-columns: 7fr 4fr; gap: 3rem; align-items: end; padding-block: 4.5rem 2.75rem; }
+    .side .lede { margin-top: 0; }
+  }
+  .lede { margin-top: 1.25rem; max-width: 52ch; font-size: clamp(1.02rem, 1.4vw, 1.15rem); color: var(--color-muted); }
+
+  .v-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 1rem; }
+  .filters { display: flex; gap: 0.4rem; }
+  .f { min-height: 2.75rem; padding: 0 0.85rem; white-space: nowrap; border-radius: 999px; border: 1.5px solid var(--color-line); background: var(--color-sheet); font: inherit; font-weight: 650; font-size: 0.9375rem; color: var(--color-ink); cursor: pointer; }
+  .f span { color: var(--color-muted); font-variant-numeric: tabular-nums; margin-inline-start: 0.2rem; }
+  .f[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); }
+  .f[aria-pressed="true"] span { color: var(--color-cle); }
+
+  .strip { display: flex; gap: 0.85rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 1.25rem;
+    padding: 0.25rem 1.25rem 1.5rem; margin: 0; scrollbar-width: none; }
+  .strip::-webkit-scrollbar { display: none; }
+  @media (min-width: 64rem) {
+    .strip { width: min(78rem, 100% - 5rem); margin-inline: auto; padding-inline: 0; overflow: visible; display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+    .strip :global(.frame) { width: auto; max-width: none; }
+    .strip :global(.frame:nth-child(even)) { margin-top: 3rem; }
+  }
+
+  .how { padding-block: clamp(3.5rem, 8vw, 6rem); display: grid; gap: 2rem; }
+  .h2 { font-size: clamp(1.9rem, 5vw, 3.1rem); max-width: 18ch; }
+  .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; counter-reset: s; border-top: 1px solid var(--color-line); }
+  .steps li { display: grid; gap: 0.25rem; padding: 1.15rem 0; border-bottom: 1px solid var(--color-line); }
+  .steps b { font-size: 1.125rem; }
+  .steps span { color: var(--color-muted); max-width: 52ch; }
+  @media (min-width: 64rem) {
+    .how { grid-template-columns: 5fr 7fr; align-items: start; }
+  }
+
+
+  .all { font-weight: 650; color: var(--color-ink); white-space: nowrap; min-height: 2.75rem; display: inline-flex; align-items: center; gap: 0.3rem; }
+  @media (max-width: 30rem) { .all { font-size: 0.875rem; } }
+
+  .zones { padding-bottom: clamp(3.5rem, 8vw, 6rem); }
+  .zlede { margin-top: 0.8rem; color: var(--color-muted); max-width: 40ch; }
+  .zlist { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; gap: 0.75rem; }
+  .zlist a { position: relative; display: grid; grid-template-columns: 4.5rem 1fr auto; grid-template-rows: auto auto; column-gap: 1rem; align-items: center; padding: 0.6rem; padding-inline-end: 1.1rem; border-radius: 14px; background: var(--color-sheet); border: 1px solid var(--color-line); color: var(--color-ink); text-decoration: none; transition: border-color 0.2s; }
+  .zlist a:hover { border-color: var(--color-ink); }
+  .zlist :global(.zimg) { grid-row: span 2; width: 4.5rem; height: 4.5rem; object-fit: cover; border-radius: 10px; }
+  .zname { font-size: 1.35rem; font-weight: 700; font-variation-settings: "opsz" 36, "wdth" 88; align-self: end; }
+  .zcount { color: var(--color-muted); font-size: 0.875rem; align-self: start; }
+  .zgo { grid-row: span 2; grid-column: 3; font-size: 1.25rem; }
+  @media (min-width: 64rem) {
+    .zones { display: grid; grid-template-columns: 5fr 7fr; gap: 3rem; align-items: start; }
+    .zlist { margin: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .zlist a { grid-template-columns: 1fr auto; grid-template-rows: auto auto auto; padding: 0.6rem 0.6rem 1rem; }
+    .zlist :global(.zimg) { grid-row: auto; grid-column: 1 / -1; width: 100%; height: 9rem; margin-bottom: 0.8rem; }
+    .zname, .zcount { padding-inline-start: 0.4rem; }
+    .zgo { grid-row: 2 / span 2; grid-column: 2; }
+  }
+
+  .agence { padding-bottom: clamp(3.5rem, 8vw, 6rem); display: grid; gap: 2rem; }
+  .ag-text p { margin-top: 1rem; color: var(--color-muted); max-width: 54ch; }
+  .ag-text .sl { color: var(--color-ink); font-weight: 650; font-size: 1.15rem; }
+  .ag-facts { margin: 0; display: grid; grid-template-columns: 1fr 1fr; border-top: 2px solid var(--color-ink); }
+  .ag-facts div { padding: 1rem 0; border-bottom: 1px solid var(--color-line); }
+  .ag-facts div:nth-child(3) { grid-column: 1 / -1; }
+  .ag-facts dt { font-size: 0.8125rem; color: var(--color-muted); font-weight: 600; }
+  .ag-facts dd { margin: 0.2rem 0 0; font-size: 2rem; font-weight: 750; font-variation-settings: "opsz" 72, "wdth" 85; }
+  .ag-facts small { font-size: 0.9rem; font-weight: 600; color: var(--color-muted); margin-inline-start: 0.2rem; }
+  .ag-facts .addr2 { font-size: 1.05rem; font-weight: 600; font-variation-settings: normal; }
+  .ag-facts a { color: var(--color-ink); }
+  @media (min-width: 64rem) { .agence { grid-template-columns: 7fr 5fr; gap: 4rem; align-items: end; } }
+  .confier { background: var(--color-ink); color: var(--color-paper); padding-block: clamp(3rem, 7vw, 5rem); }
+  .c-in { display: grid; gap: 1.5rem; align-items: center; }
+  .confier p { margin-top: 0.85rem; color: #c3c9ce; max-width: 50ch; }
+  .btn-cle { background: var(--color-cle); color: var(--color-ink); justify-self: start; }
+  .btn-cle:hover { background: #ffd23d; }
+  @media (min-width: 64rem) { .c-in { grid-template-columns: 1fr auto; } }
+
+  ::view-transition-group(*) { animation-duration: 0.35s; animation-timing-function: var(--ease-out-expo); }
+</style>

@@ -1,0 +1,89 @@
+---
+import { Image } from "astro:assets";
+import Base from "../layouts/Base.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import FavButton from "../components/FavButton.astro";
+import { site } from "../lib/site";
+import { biens, offreLabel, prixPrincipal } from "../lib/biens";
+const data = biens.map((b) => ({ ref: b.ref, label: `${b.ref} : ${b.titre}, ${b.quartier} (${prixPrincipal(b)})` }));
+---
+
+<Base title="Ma sélection · Clésidence" description="Les biens Clésidence que vous avez gardés, à envoyer en un seul message WhatsApp pour connaître leur disponibilité.">
+  <Header />
+  <main id="main" class="wrap page">
+    <h1 class="display">Ma <span class="hl">sélection</span></h1>
+    <p class="lede">Gardez les biens qui vous plaisent, puis envoyez-les-moi en un seul message : je vous dis lesquels sont disponibles et quand les visiter.</p>
+
+    <div class="empty" id="empty">
+      <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <p><b>Votre sélection est vide.</b> Touchez le marque-page sur un bien pour le garder ici. Elle reste sur ce téléphone, sans compte.</p>
+      <a class="btn btn-ink" href="/biens/">Voir les biens</a>
+    </div>
+
+    <ul class="list" id="list">
+      {biens.map((b) => (
+        <li data-ref={b.ref} hidden>
+          <a href={`/biens/${b.slug}/`} class="thumb"><Image src={b.photos[0].src} alt="" widths={[160, 240]} sizes="6rem" /></a>
+          <div class="txt">
+            <a href={`/biens/${b.slug}/`} class="t">{b.titre}</a>
+            <span class="m">{b.quartier} · {b.offres.map((o) => offreLabel[o]).join(" / ")} · Réf. {b.ref}</span>
+            <span class="keytag">{prixPrincipal(b)}</span>
+          </div>
+          <FavButton ref={b.ref} />
+        </li>
+      ))}
+    </ul>
+
+    <div class="send" id="send" hidden>
+      <a class="btn btn-wa" id="send-wa" href="#" target="_blank" rel="noopener">Envoyer ma sélection sur WhatsApp</a>
+      <button type="button" class="clear" id="clear">Tout retirer</button>
+    </div>
+  </main>
+  <Footer />
+</Base>
+
+<script define:vars={{ data, wa: site.whatsapp }}>
+  window.__selData = { data, wa };
+</script>
+<script>
+  import { getSel, clearSel } from "../scripts/selection";
+  const { data, wa } = (window as any).__selData as { data: { ref: string; label: string }[]; wa: string };
+  const render = () => {
+    const s = getSel();
+    document.querySelectorAll<HTMLLIElement>("#list li").forEach((li) => (li.hidden = !s.includes(li.dataset.ref!)));
+    document.getElementById("empty")!.hidden = s.length > 0;
+    document.getElementById("send")!.hidden = s.length === 0;
+    const lines = data.filter((d) => s.includes(d.ref)).map((d) => `• ${d.label}`);
+    const text = `Bonjour, voici les biens qui m’intéressent sur votre site :\n${lines.join("\n")}\nLesquels sont encore disponibles ?`;
+    (document.getElementById("send-wa") as HTMLAnchorElement).href = `https://wa.me/216${wa}?text=${encodeURIComponent(text)}`;
+  };
+  render();
+  document.addEventListener("selection:change", render);
+  document.getElementById("clear")!.addEventListener("click", () => clearSel());
+</script>
+
+<style>
+  .page { padding-block: clamp(2rem, 6vw, 4rem) 4rem; max-width: 52rem; }
+  h1 { font-size: clamp(2.5rem, 8vw, 4.6rem); }
+  .hl { position: relative; }
+  .hl::after { content: ""; position: absolute; z-index: -1; inset-inline: -0.05em; bottom: 0.06em; height: 0.28em; background: var(--color-cle); }
+  .lede { margin-top: 0.9rem; color: var(--color-muted); max-width: 52ch; }
+  .empty { margin-top: 2rem; padding: 2rem; border: 1.5px dashed var(--color-line); border-radius: 14px; display: grid; gap: 1rem; justify-items: start; color: var(--color-muted); }
+  .empty b { color: var(--color-ink); }
+  .empty[hidden] { display: none; }
+  .list { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; gap: 0.75rem; }
+  .list li { position: relative; display: grid; grid-template-columns: 5.5rem 1fr; gap: 1rem; align-items: center; padding: 0.75rem; padding-inline-end: 4rem; background: var(--color-sheet); border: 1px solid var(--color-line); border-radius: 14px; }
+  .list li[hidden] { display: none; }
+  .thumb { display: block; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; }
+  .thumb :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .txt { display: grid; gap: 0.3rem; justify-items: start; min-width: 0; }
+  .t { font-weight: 700; font-size: 1.125rem; color: var(--color-ink); text-decoration: none; }
+  .t:hover { text-decoration: underline; }
+  .m { font-size: 0.875rem; color: var(--color-muted); }
+  .keytag { font-size: 1rem; margin-top: 0.2rem; }
+  .list :global(.fav) { top: 50%; transform: translateY(-50%); }
+  .send { margin-top: 1.5rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+  .send[hidden] { display: none; }
+  .clear { background: none; border: 0; font: inherit; font-weight: 650; text-decoration: underline; cursor: pointer; min-height: 2.75rem; color: var(--color-muted); }
+</style>

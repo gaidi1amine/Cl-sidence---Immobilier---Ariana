@@ -1,0 +1,180 @@
+---
+import Base from "../../layouts/Base.astro";
+import Header from "../../components/Header.astro";
+import Frame from "../../components/Frame.astro";
+import Footer from "../../components/Footer.astro";
+import StickyBar from "../../components/StickyBar.astro";
+import { site, waLink } from "../../lib/site";
+import { biens, zones, types } from "../../lib/biens";
+const cherche = "Bonjour, je cherche un bien et je ne l’ai pas trouvé sur votre site. Voici ce que je cherche :";
+---
+
+<Base title="Biens à vendre et à louer · Clésidence" description="Appartements, duplex et étages de villa à vendre ou à louer à La Soukra, au Lac 1 et à Montfleury. Filtrez par quartier, type et budget.">
+  <Header />
+  <main id="main">
+    <section class="wrap head">
+      <h1 class="display">Les biens <span class="hl">disponibles</span></h1>
+      <p class="lede">Filtrez par quartier, type et budget. Chaque fiche a ses photos, son prix et un bouton WhatsApp.</p>
+    </section>
+
+    <form class="wrap filters" id="filters" aria-label="Filtrer les biens">
+      <fieldset class="offre">
+        <legend class="sr-only">Offre</legend>
+        <label><input type="radio" name="offre" value="tout" checked /><span>Tout</span></label>
+        <label><input type="radio" name="offre" value="vente" /><span>À vendre</span></label>
+        <label><input type="radio" name="offre" value="location" /><span>À louer</span></label>
+      </fieldset>
+      <div class="selects">
+        <label class="field"><span>Quartier</span>
+          <select name="zone"><option value="">Tous</option>{zones.map((z) => <option>{z}</option>)}</select>
+        </label>
+        <label class="field"><span>Type</span>
+          <select name="type"><option value="">Tous</option>{types.map((t) => <option>{t}</option>)}</select>
+        </label>
+        <label class="field"><span>Budget max.</span>
+          <select name="budget" id="budget"><option value="">Sans limite</option></select>
+        </label>
+        <label class="field"><span>Trier</span>
+          <select name="tri"><option value="recent">Plus récents</option><option value="asc">Prix croissant</option><option value="desc">Prix décroissant</option></select>
+        </label>
+      </div>
+    </form>
+
+    <div class="wrap bar-res">
+      <p aria-live="polite"><b class="tabular" id="n">{biens.length}</b> <span id="n-label">biens</span></p>
+      <button type="button" class="reset" id="reset" hidden>Effacer les filtres</button>
+    </div>
+
+    <ul class="wrap grid" id="grid">
+      {biens.map((b, i) => <Frame bien={b} eager={i < 2} index={i} />)}
+    </ul>
+
+    <div class="wrap empty" id="empty" hidden>
+      <h2 class="display">Rien ne correspond… pour l’instant.</h2>
+      <p>Dites-moi ce que vous cherchez : je vous préviens dès qu’un bien correspond.</p>
+      <a class="btn btn-wa" href={waLink(site.whatsapp, cherche)} target="_blank" rel="noopener">Dire ce que je cherche</a>
+    </div>
+
+    <section class="wrap ask">
+      <p><b>Vous ne trouvez pas votre bien ?</b> Écrivez-moi ce que vous cherchez : quartier, budget, nombre de chambres.</p>
+      <a class="btn btn-ink" href={waLink(site.whatsapp, cherche)} target="_blank" rel="noopener">Décrire ma recherche</a>
+    </section>
+  </main>
+  <Footer />
+  <StickyBar />
+</Base>
+
+<script>
+  const form = document.getElementById("filters") as HTMLFormElement;
+  const grid = document.getElementById("grid")!;
+  const frames = [...grid.querySelectorAll<HTMLLIElement>(".frame")];
+  const budget = document.getElementById("budget") as HTMLSelectElement;
+  const BUDGETS = {
+    vente: [250000, 600000, 900000].map((v) => [v, `${v.toLocaleString("fr-FR")} DT`]),
+    location: [1200, 1500, 2000].map((v) => [v, `${v.toLocaleString("fr-FR")} DT / mois`]),
+  } as const;
+
+  const fillBudget = (offre: string) => {
+    const keep = budget.value;
+    budget.innerHTML = '<option value="">Sans limite</option>';
+    if (offre === "tout") { budget.disabled = true; budget.title = "Choisissez d’abord vente ou location"; return; }
+    budget.disabled = false; budget.title = "";
+    for (const [v, l] of BUDGETS[offre as "vente" | "location"]) budget.add(new Option(String(l), String(v)));
+    if ([...budget.options].some((o) => o.value === keep)) budget.value = keep;
+  };
+
+  const read = () => Object.fromEntries(new FormData(form)) as Record<string, string>;
+  const price = (el: HTMLElement, offre: string) => {
+    const k = offre === "tout" ? (el.dataset.vente ? "vente" : "location") : offre;
+    return Number(el.dataset[k] || 0);
+  };
+
+  const apply = () => {
+    const f = read();
+    let shown = 0;
+    for (const el of frames) {
+      const offres = (el.dataset.offres ?? "").split(" ");
+      const ok = (f.offre === "tout" || offres.includes(f.offre))
+        && (!f.zone || el.dataset.zone === f.zone)
+        && (!f.type || el.dataset.type === f.type)
+        && (!f.budget || price(el, f.offre) <= Number(f.budget));
+      el.hidden = !ok; if (ok) shown++;
+    }
+    const sorted = [...frames].sort((a, b) => f.tri === "recent"
+      ? Number(a.dataset.order) - Number(b.dataset.order)
+      : (price(a, f.offre) - price(b, f.offre)) * (f.tri === "asc" ? 1 : -1));
+    sorted.forEach((el) => grid.append(el));
+    document.getElementById("n")!.textContent = String(shown);
+    document.getElementById("n-label")!.textContent = shown > 1 ? "biens" : "bien";
+    document.getElementById("empty")!.hidden = shown > 0;
+    const dirty = f.offre !== "tout" || f.zone || f.type || f.budget || f.tri !== "recent";
+    document.getElementById("reset")!.hidden = !dirty;
+    const q = new URLSearchParams(Object.entries(f).filter(([k, v]) => v && !(k === "offre" && v === "tout") && !(k === "tri" && v === "recent")));
+    history.replaceState(null, "", q.size ? `?${q}` : location.pathname);
+  };
+
+  const run = () => {
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if ("startViewTransition" in document && !reduce) (document as any).startViewTransition(apply); else apply();
+  };
+
+  // Restore from URL (links from the home page: ?zone=Lac+1, ?offre=location)
+  const params = new URLSearchParams(location.search);
+  const offre0 = params.get("offre") ?? "tout";
+  (form.querySelector(`input[name=offre][value="${offre0}"]`) as HTMLInputElement | null)?.click();
+  fillBudget(offre0);
+  for (const k of ["zone", "type", "budget", "tri"]) {
+    const v = params.get(k); const el = form.elements.namedItem(k) as HTMLSelectElement | null;
+    if (v && el) el.value = v;
+  }
+  apply();
+
+  form.addEventListener("change", (e) => {
+    if ((e.target as HTMLInputElement).name === "offre") fillBudget((e.target as HTMLInputElement).value);
+    run();
+  });
+  document.getElementById("reset")!.addEventListener("click", () => { form.reset(); fillBudget("tout"); run(); });
+</script>
+
+<style>
+  .head { padding-block: clamp(2rem, 6vw, 4rem) 1.5rem; }
+  h1 { font-size: clamp(2.5rem, 8vw, 4.6rem); }
+  .hl { position: relative; white-space: nowrap; }
+  .hl::after { content: ""; position: absolute; z-index: -1; inset-inline: -0.05em; bottom: 0.06em; height: 0.28em; background: var(--color-cle); }
+  .lede { margin-top: 0.9rem; color: var(--color-muted); max-width: 52ch; }
+
+  .filters { display: grid; gap: 1rem; padding: 1rem; background: var(--color-sheet); border: 1px solid var(--color-line); border-radius: 14px; }
+  .offre { display: flex; gap: 0.4rem; border: 0; padding: 0; margin: 0; }
+  .offre label { position: relative; }
+  .offre input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .offre span { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; border-radius: 999px; border: 1.5px solid var(--color-line); font-weight: 650; font-size: 0.9375rem; white-space: nowrap; }
+  .offre input:checked + span { background: var(--color-ink); color: var(--color-paper); border-color: var(--color-ink); }
+  .offre input:focus-visible + span { outline: 3px solid var(--color-ink); outline-offset: 3px; }
+  .selects { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .field { display: grid; gap: 0.3rem; font-size: 0.8125rem; color: var(--color-muted); font-weight: 600; }
+  .field select { min-height: 2.9rem; padding: 0 0.75rem; border: 1.5px solid var(--color-line); border-radius: 10px; background: var(--color-paper); color: var(--color-ink); font: inherit; font-size: 1rem; font-weight: 500; }
+  .field select:disabled { opacity: 0.55; }
+  @media (min-width: 64rem) {
+    .filters { grid-template-columns: auto 1fr; align-items: end; }
+    .selects { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+
+  .bar-res { display: flex; justify-content: space-between; align-items: center; padding-block: 1.25rem 0.75rem; }
+  .reset { background: none; border: 0; font: inherit; font-weight: 650; text-decoration: underline; cursor: pointer; min-height: 2.75rem; color: var(--color-ink); }
+
+  .grid { list-style: none; padding-inline: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+  .grid :global(.frame) { width: auto; max-width: none; }
+  .grid :global(.titre) { font-size: 1.05rem; }
+  .grid :global(.keytag) { font-size: 0.95rem; }
+  @media (max-width: 30rem) { .grid :global(.meta) { display: none; } }
+  @media (min-width: 48rem) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } .grid :global(.titre) { font-size: 1.3rem; } .grid :global(.keytag) { font-size: 1.15rem; } }
+  @media (min-width: 64rem) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+  .empty { padding: 2.5rem 0; display: grid; gap: 1rem; justify-items: start; }
+  .empty h2 { font-size: clamp(1.8rem, 5vw, 2.6rem); }
+  .empty p { color: var(--color-muted); max-width: 52ch; }
+  .ask { margin-block: 3rem 4rem; padding-top: 1.5rem; border-top: 1px solid var(--color-line); display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; }
+  .ask p { color: var(--color-muted); }
+  .ask b { color: var(--color-ink); }
+  ::view-transition-group(*) { animation-duration: 0.35s; animation-timing-function: var(--ease-out-expo); }
+</style>

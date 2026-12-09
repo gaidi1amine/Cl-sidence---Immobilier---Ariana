@@ -1,0 +1,122 @@
+---
+import Base from "../layouts/Base.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import { site, displayPhone, intlPhone } from "../lib/site";
+import { zones } from "../lib/biens";
+---
+
+<Base title="Confier mon bien · Clésidence" description="Vous vendez ou louez un appartement ou une villa à La Soukra, au Lac ou à Tunis ? Présentez votre bien en quelques questions, réponse sur WhatsApp.">
+  <Header />
+  <main id="main">
+    <section class="wrap hero">
+      <h1 class="display">Vous vendez ou louez&nbsp;? <span class="hl">Confiez-le-moi.</span></h1>
+      <p class="lede">Décrivez votre bien en une minute. Le message arrive directement sur mon WhatsApp et je vous rappelle pour en parler et organiser une visite.</p>
+    </section>
+
+    <section class="wrap layout">
+      <ol class="steps" aria-label="Ce qui se passe ensuite">
+        <li><b>Je découvre votre bien</b><span>Visite sur place, photos et informations utiles : surface, étage, prix souhaité.</span></li>
+        <li><b>Il passe dans mes réels</b><span>Une vidéo sur la page Clésidence, suivie par 28 000 abonnés sur Facebook.</span></li>
+        <li><b>Il garde sa page ici</b><span>Photos, prix et détails restent visibles sur le site, avec un lien sous la vidéo.</span></li>
+        <li><b>Les demandes arrivent avec la référence</b><span>Je trie, je réponds et j’organise les visites.</span></li>
+      </ol>
+
+      <form class="form" id="form" novalidate>
+        <h2 class="display">Votre bien</h2>
+        <fieldset class="seg">
+          <legend>Vous souhaitez</legend>
+          <label><input type="radio" name="offre" value="vendre" checked /><span>Vendre</span></label>
+          <label><input type="radio" name="offre" value="louer" /><span>Louer</span></label>
+        </fieldset>
+        <div class="row">
+          <label class="field"><span>Type de bien</span>
+            <select name="type" required>
+              <option value="">Choisir…</option>
+              <option>Appartement</option><option>Duplex</option><option>Étage de villa</option><option>Villa</option><option>Terrain</option><option>Local commercial</option><option>Autre</option>
+            </select>
+          </label>
+          <label class="field"><span>Quartier</span>
+            <input name="quartier" list="zones" placeholder="Ex. La Soukra" required autocomplete="address-level2" />
+            <datalist id="zones">{zones.map((z) => <option value={z} />)}<option value="Ariana" /><option value="Les Jardins de Carthage" /></datalist>
+          </label>
+        </div>
+        <div class="row three">
+          <label class="field"><span>Surface (m²)</span><input name="surface" inputmode="numeric" pattern="[0-9]*" placeholder="Ex. 120" /></label>
+          <label class="field"><span>Chambres</span>
+            <select name="chambres"><option value="">—</option><option>S+1</option><option>S+2</option><option>S+3</option><option>S+4 et plus</option></select>
+          </label>
+          <label class="field"><span>Prix souhaité (DT)</span><input name="prix" inputmode="numeric" placeholder="Facultatif" /></label>
+        </div>
+        <label class="field"><span>Ce qu’il faut savoir</span><textarea name="details" rows="3" placeholder="Parking, jardin, étage, rénové, disponible à partir de…"></textarea></label>
+        <label class="field"><span>Votre prénom</span><input name="nom" required autocomplete="given-name" /></label>
+        <p class="err" id="err" role="alert" hidden>Indiquez au moins le type de bien, le quartier et votre prénom.</p>
+        <button class="btn btn-wa" type="submit">Envoyer sur WhatsApp</button>
+        <p class="small">Le message s’ouvre dans WhatsApp, prêt à envoyer. Vous préférez parler ? <a href={`tel:${intlPhone(site.phone)}`} class="tabular">{displayPhone(site.phone)}</a></p>
+      </form>
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<script define:vars={{ wa: site.whatsapp }}>
+  window.__wa = wa;
+</script>
+<script>
+  const form = document.getElementById("form") as HTMLFormElement;
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const err = document.getElementById("err")!;
+    const missing = ["type", "quartier", "nom"].filter((k) => !f[k]?.trim());
+    form.querySelectorAll("[name]").forEach((el) => el.removeAttribute("aria-invalid"));
+    if (missing.length) {
+      missing.forEach((k) => form.querySelector(`[name="${k}"]`)?.setAttribute("aria-invalid", "true"));
+      err.hidden = false; (form.querySelector(`[name="${missing[0]}"]`) as HTMLElement).focus(); return;
+    }
+    err.hidden = true;
+    const lines = [
+      `Bonjour, je souhaite ${f.offre} un bien avec Clésidence.`,
+      `• Type : ${f.type}${f.chambres ? ` ${f.chambres}` : ""}`,
+      `• Quartier : ${f.quartier}`,
+      f.surface && `• Surface : ${f.surface} m²`,
+      f.prix && `• Prix souhaité : ${f.prix} DT`,
+      f.details && `• Détails : ${f.details}`,
+      `${f.nom}`,
+    ].filter(Boolean);
+    window.open(`https://wa.me/216${(window as any).__wa}?text=${encodeURIComponent(lines.join("\n"))}`, "_blank", "noopener");
+  });
+</script>
+
+<style>
+  .hero { padding-block: clamp(2rem, 6vw, 4.5rem) clamp(1.5rem, 4vw, 2.5rem); }
+  h1 { font-size: clamp(2.4rem, 7.5vw, 4.6rem); max-width: 22ch; }
+  .hl { position: relative; white-space: nowrap; }
+  .hl::after { content: ""; position: absolute; z-index: -1; inset-inline: -0.05em; bottom: 0.06em; height: 0.28em; background: var(--color-cle); }
+  .lede { margin-top: 1rem; color: var(--color-muted); max-width: 54ch; font-size: 1.05rem; }
+  .layout { display: grid; gap: 2rem; padding-bottom: 4.5rem; }
+  @media (min-width: 64rem) { .layout { grid-template-columns: 5fr 7fr; gap: 4rem; align-items: start; } }
+  .steps { list-style: none; padding: 0; margin: 0; counter-reset: s; border-top: 1px solid var(--color-line); }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 2.5rem 1fr; column-gap: 0.75rem; padding: 1.1rem 0; border-bottom: 1px solid var(--color-line); }
+  .steps li::before { content: counter(s); grid-row: span 2; width: 2rem; height: 2rem; border-radius: 999px; background: var(--color-cle); display: grid; place-items: center; font-weight: 800; font-size: 0.9rem; }
+  .steps b { font-size: 1.1rem; }
+  .steps span { color: var(--color-muted); }
+  .form { display: grid; gap: 1rem; padding: clamp(1.25rem, 3vw, 2rem); background: var(--color-sheet); border: 1px solid var(--color-line); border-radius: 14px; }
+  .form h2 { font-size: 1.9rem; }
+  .seg { display: flex; gap: 0.4rem; border: 0; padding: 0; margin: 0; flex-wrap: wrap; }
+  .seg legend { width: 100%; font-size: 0.8125rem; color: var(--color-muted); font-weight: 600; margin-bottom: 0.35rem; }
+  .seg label { position: relative; }
+  .seg input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .seg span { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.2rem; border-radius: 999px; border: 1.5px solid var(--color-line); font-weight: 650; }
+  .seg input:checked + span { background: var(--color-ink); color: var(--color-paper); border-color: var(--color-ink); }
+  .seg input:focus-visible + span { outline: 3px solid var(--color-ink); outline-offset: 3px; }
+  .row { display: grid; gap: 1rem; }
+  @media (min-width: 40rem) { .row { grid-template-columns: 1fr 1fr; } .row.three { grid-template-columns: 1fr 1fr 1fr; } }
+  .field { display: grid; gap: 0.3rem; font-size: 0.8125rem; color: var(--color-muted); font-weight: 600; }
+  .field input, .field select, .field textarea { min-height: 2.9rem; padding: 0.6rem 0.75rem; border: 1.5px solid var(--color-line); border-radius: 10px; background: var(--color-paper); color: var(--color-ink); font: inherit; font-size: 1rem; font-weight: 500; }
+  .field [aria-invalid="true"] { border-color: #b3261e; }
+  .err { color: #b3261e; font-weight: 600; font-size: 0.9375rem; }
+  .form .btn { justify-self: start; border: 0; cursor: pointer; font: inherit; font-weight: 650; }
+  .small { font-size: 0.875rem; color: var(--color-muted); }
+  .small a { color: var(--color-ink); font-weight: 650; }
+</style>

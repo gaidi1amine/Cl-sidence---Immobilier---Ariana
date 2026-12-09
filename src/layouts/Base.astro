@@ -1,0 +1,53 @@
+---
+import "@fontsource-variable/bricolage-grotesque/standard.css";
+import "../styles/global.css";
+import { site } from "../lib/site";
+import JsonLd from "../components/JsonLd.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+  noindex?: boolean;
+}
+
+const { title, description, image, noindex = site.isPreview } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="fr-TN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:locale" content="fr_TN" />
+    {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
+    <meta name="theme-color" content="#111a22" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="view-transition" content="same-origin" />
+    <JsonLd locale="fr" />
+  </head>
+  <body>
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:bg-paper focus:px-4 focus:py-2">
+      Aller au contenu
+    </a>
+    {site.isPreview && (
+      <div class="preview-notice" role="note">Aperçu de proposition, réalisé pour présentation</div>
+    )}
+    <slot />
+  </body>
+</html>
+
+<style>
+  .preview-notice {
+    font-size: 0.75rem; text-align: center; padding: 0.35rem 1rem;
+    background: var(--color-ink); color: #c9cdd1;
+  }
+</style>

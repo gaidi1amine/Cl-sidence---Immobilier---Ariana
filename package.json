@@ -1,0 +1,19 @@
+{
+  "name": "site-clesidence",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "3.7.7",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.1",
+    "@tailwindcss/vite": "4.3.5",
+    "astro": "7.4.14",
+    "sharp": "0.35.6",
+    "tailwindcss": "4.3.5"
+  }
+}
